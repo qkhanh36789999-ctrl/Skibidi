@@ -1,0 +1,474 @@
+local CoreGui = game:GetService("CoreGui")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+if CoreGui:FindFirstChild("KHubUI") then
+    CoreGui.KHubUI:Destroy()
+end
+
+local KHubUI = Instance.new("ScreenGui")
+KHubUI.Name = "KHubUI"
+KHubUI.Parent = CoreGui
+
+local validKeys = {
+    ["KHUB"] = true,
+    ["K36"] = true
+}
+
+local keyPassed = false
+
+-- Key System Frame
+local KeyFrame = Instance.new("Frame")
+KeyFrame.Name = "KeyFrame"
+KeyFrame.Size = UDim2.new(0, 300, 0, 180)
+KeyFrame.Position = UDim2.new(0.5, -150, 0.5, -90)
+KeyFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+KeyFrame.BorderSizePixel = 0
+KeyFrame.Active = true
+KeyFrame.Draggable = true
+KeyFrame.Parent = KHubUI
+
+local KeyCorner = Instance.new("UICorner")
+KeyCorner.CornerRadius = UDim.new(0, 8)
+KeyCorner.Parent = KeyFrame
+
+local KeyStroke = Instance.new("UIStroke")
+KeyStroke.Thickness = 3
+KeyStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+KeyStroke.Parent = KeyFrame
+
+local KeyTitle = Instance.new("TextLabel")
+KeyTitle.Size = UDim2.new(1, 0, 0, 40)
+KeyTitle.BackgroundTransparency = 1
+KeyTitle.Text = "K HUB - KEY SYSTEM"
+KeyTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+KeyTitle.TextSize = 16
+KeyTitle.Font = Enum.Font.SourceSansBold
+KeyTitle.Parent = KeyFrame
+
+local KeyInput = Instance.new("TextBox")
+KeyInput.Size = UDim2.new(0.85, 0, 0, 35)
+KeyInput.Position = UDim2.new(0.075, 0, 0.3, 0)
+KeyInput.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+KeyInput.PlaceholderText = "Nhập Key tại đây..."
+KeyInput.Text = ""
+KeyInput.TextColor3 = Color3.fromRGB(255, 255, 255)
+KeyInput.TextSize = 14
+KeyInput.Font = Enum.Font.SourceSans
+KeyInput.Parent = KeyFrame
+Instance.new("UICorner", KeyInput).CornerRadius = UDim.new(0, 6)
+
+local SubmitBtn = Instance.new("TextButton")
+SubmitBtn.Size = UDim2.new(0.85, 0, 0, 35)
+SubmitBtn.Position = UDim2.new(0.075, 0, 0.6, 0)
+SubmitBtn.BackgroundColor3 = Color3.fromRGB(0, 140, 255)
+SubmitBtn.Text = "XÁC NHẬN KEY"
+SubmitBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+SubmitBtn.TextSize = 14
+SubmitBtn.Font = Enum.Font.SourceSansBold
+SubmitBtn.Parent = KeyFrame
+Instance.new("UICorner", SubmitBtn).CornerRadius = UDim.new(0, 6)
+
+-- Stats Label
+local StatsLabel = Instance.new("TextLabel")
+StatsLabel.Name = "StatsLabel"
+StatsLabel.Size = UDim2.new(0, 180, 0, 30)
+StatsLabel.Position = UDim2.new(0.5, -90, 0, 10)
+StatsLabel.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+StatsLabel.BackgroundTransparency = 0.2
+StatsLabel.Text = "FPS: 60 | Battery: N/A"
+StatsLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+StatsLabel.TextSize = 14
+StatsLabel.Font = Enum.Font.SourceSansBold
+StatsLabel.Visible = false
+StatsLabel.Parent = KHubUI
+
+local StatsCorner = Instance.new("UICorner")
+StatsCorner.CornerRadius = UDim.new(0, 6)
+StatsCorner.Parent = StatsLabel
+
+local StatsStroke = Instance.new("UIStroke")
+StatsStroke.Thickness = 2
+StatsStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+StatsStroke.Parent = StatsLabel
+
+local lastUpdate = 0
+local frameCount = 0
+local fps = 60
+
+RunService.RenderStepped:Connect(function(dt)
+    frameCount = frameCount + 1
+    lastUpdate = lastUpdate + dt
+    
+    if lastUpdate >= 1 then
+        fps = math.floor(frameCount / lastUpdate)
+        frameCount = 0
+        lastUpdate = 0
+        
+        local batteryLevel = "N/A"
+        pcall(function()
+            local batt = UserInputService:GetDeviceBatteryLevel()
+            if batt and batt >= 0 then
+                batteryLevel = tostring(math.floor(batt * 100)) .. "%"
+            end
+        end)
+        
+        StatsLabel.Text = "FPS: " .. tostring(fps) .. " | Battery: " .. batteryLevel
+    end
+end)
+
+-- Button K
+local KToggleButton = Instance.new("TextButton")
+KToggleButton.Name = "KToggleButton"
+KToggleButton.Size = UDim2.new(0, 50, 0, 50)
+KToggleButton.Position = UDim2.new(0, 20, 0.5, -25)
+KToggleButton.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+KToggleButton.Text = "K"
+KToggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+KToggleButton.TextSize = 24
+KToggleButton.Font = Enum.Font.SourceSansBold
+KToggleButton.Active = true
+KToggleButton.Visible = false
+KToggleButton.Parent = KHubUI
+
+local KBtnCorner = Instance.new("UICorner")
+KBtnCorner.CornerRadius = UDim.new(1, 0)
+KBtnCorner.Parent = KToggleButton
+
+local KBtnStroke = Instance.new("UIStroke")
+KBtnStroke.Thickness = 3
+KBtnStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+KBtnStroke.Parent = KToggleButton
+
+local dragging, dragInput, dragStart, startPos
+KToggleButton.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = KToggleButton.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then dragging = false end
+        end)
+    end
+end)
+KToggleButton.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then dragInput = input end
+end)
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        local delta = input.Position - dragStart
+        KToggleButton.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+-- Main UI Frame
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 300, 0, 350)
+MainFrame.Position = UDim2.new(0.5, -150, 0.5, -175)
+MainFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.Visible = false
+MainFrame.Parent = KHubUI
+
+local UICorner = Instance.new("UICorner")
+UICorner.CornerRadius = UDim.new(0, 8)
+UICorner.Parent = MainFrame
+
+local MainStroke = Instance.new("UIStroke")
+MainStroke.Thickness = 3
+MainStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+MainStroke.Parent = MainFrame
+
+RunService.RenderStepped:Connect(function()
+    local hue = (tick() % 5) / 5
+    local rainbowColor = Color3.fromHSV(hue, 1, 1)
+    MainStroke.Color = rainbowColor
+    KBtnStroke.Color = rainbowColor
+    StatsStroke.Color = rainbowColor
+    KeyStroke.Color = rainbowColor
+end)
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 40)
+Title.BackgroundTransparency = 1
+Title.Text = "K HUB - TSB FIX LAG & REACH"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextSize = 16
+Title.Font = Enum.Font.SourceSansBold
+Title.Parent = MainFrame
+
+local ToggleBtn = Instance.new("TextButton")
+ToggleBtn.Size = UDim2.new(0.85, 0, 0, 35)
+ToggleBtn.Position = UDim2.new(0.075, 0, 0.14, 0)
+ToggleBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+ToggleBtn.Text = "Fix Lag (Cây & Bóng): OFF"
+ToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ToggleBtn.TextSize = 14
+ToggleBtn.Font = Enum.Font.SourceSans
+ToggleBtn.Parent = MainFrame
+Instance.new("UICorner", ToggleBtn).CornerRadius = UDim.new(0, 6)
+
+local NoVfxBtn = Instance.new("TextButton")
+NoVfxBtn.Size = UDim2.new(0.85, 0, 0, 35)
+NoVfxBtn.Position = UDim2.new(0.075, 0, 0.26, 0)
+NoVfxBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+NoVfxBtn.Text = "Xóa VFX Chiêu: OFF"
+NoVfxBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+NoVfxBtn.TextSize = 14
+NoVfxBtn.Font = Enum.Font.SourceSans
+NoVfxBtn.Parent = MainFrame
+Instance.new("UICorner", NoVfxBtn).CornerRadius = UDim.new(0, 6)
+
+local PlasticCharBtn = Instance.new("TextButton")
+PlasticCharBtn.Size = UDim2.new(0.85, 0, 0, 35)
+PlasticCharBtn.Position = UDim2.new(0.075, 0, 0.38, 0)
+PlasticCharBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+PlasticCharBtn.Text = "Xóa Skin Nhân Vật: OFF"
+PlasticCharBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+PlasticCharBtn.TextSize = 14
+PlasticCharBtn.Font = Enum.Font.SourceSans
+PlasticCharBtn.Parent = MainFrame
+Instance.new("UICorner", PlasticCharBtn).CornerRadius = UDim.new(0, 6)
+
+local SliderLabel = Instance.new("TextLabel")
+SliderLabel.Size = UDim2.new(0.85, 0, 0, 20)
+SliderLabel.Position = UDim2.new(0.075, 0, 0.52, 0)
+SliderLabel.BackgroundTransparency = 1
+SliderLabel.Text = "Tầm Đánh (Reach): 0"
+SliderLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+SliderLabel.TextSize = 14
+SliderLabel.Font = Enum.Font.SourceSans
+SliderLabel.Parent = MainFrame
+
+local SliderFrame = Instance.new("Frame")
+SliderFrame.Size = UDim2.new(0.85, 0, 0, 10)
+SliderFrame.Position = UDim2.new(0.075, 0, 0.59, 0)
+SliderFrame.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+SliderFrame.Parent = MainFrame
+Instance.new("UICorner", SliderFrame).CornerRadius = UDim.new(0, 5)
+
+local SliderFill = Instance.new("Frame")
+SliderFill.Size = UDim2.new(0, 0, 1, 0)
+SliderFill.BackgroundColor3 = Color3.fromRGB(0, 180, 80)
+SliderFill.Parent = SliderFrame
+Instance.new("UICorner", SliderFill).CornerRadius = UDim.new(0, 5)
+
+local ReachBtn = Instance.new("TextButton")
+ReachBtn.Size = UDim2.new(0.85, 0, 0, 35)
+ReachBtn.Position = UDim2.new(0.075, 0, 0.67, 0)
+ReachBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+ReachBtn.Text = "Bật Tầm Đánh: OFF"
+ReachBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ReachBtn.TextSize = 14
+ReachBtn.Font = Enum.Font.SourceSans
+ReachBtn.Parent = MainFrame
+Instance.new("UICorner", ReachBtn).CornerRadius = UDim.new(0, 6)
+
+local InfoLabel = Instance.new("TextLabel")
+InfoLabel.Size = UDim2.new(1, 0, 0, 30)
+InfoLabel.Position = UDim2.new(0, 0, 0.88, 0)
+InfoLabel.BackgroundTransparency = 1
+InfoLabel.Text = "Ấn phím [K] hoặc Nút [K] để ẩn/hiện"
+InfoLabel.TextColor3 = Color3.fromRGB(180, 180, 180)
+InfoLabel.TextSize = 12
+InfoLabel.Font = Enum.Font.SourceSansItalic
+InfoLabel.Parent = MainFrame
+
+-- Check Key Logic
+SubmitBtn.MouseButton1Click:Connect(function()
+    local input = KeyInput.Text:upper()
+    if validKeys[input] then
+        keyPassed = true
+        KeyFrame:Destroy()
+        StatsLabel.Visible = true
+        KToggleButton.Visible = true
+        MainFrame.Visible = true
+    else
+        KeyInput.Text = ""
+        KeyInput.PlaceholderText = "Sai Key! Thử lại..."
+    end
+end)
+
+local reachValue = 0
+local reachEnabled = false
+local sliding = false
+
+local function UpdateSlider(input)
+    local pos = math.clamp((input.Position.X - SliderFrame.AbsolutePosition.X) / SliderFrame.AbsoluteSize.X, 0, 1)
+    SliderFill.Size = UDim2.new(pos, 0, 1, 0)
+    reachValue = math.floor(pos * 500)
+    SliderLabel.Text = "Tầm Đánh (Reach): " .. tostring(reachValue)
+end
+
+SliderFrame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        sliding = true
+        UpdateSlider(input)
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        sliding = false
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if sliding and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        UpdateSlider(input)
+    end
+end)
+
+RunService.RenderStepped:Connect(function()
+    if reachEnabled and reachValue > 0 and LocalPlayer.Character then
+        local char = LocalPlayer.Character
+        for _, part in pairs(char:GetChildren()) do
+            if part:IsA("BasePart") and (part.Name:find("Hand") or part.Name:find("Arm") or part.Name:find("Leg") or part.Name:find("Foot")) then
+                part.Size = Vector3.new(reachValue / 10, reachValue / 10, reachValue / 10)
+                part.Transparency = 1
+                part.CanCollide = false
+            end
+        end
+    end
+end)
+
+local function ToggleReach()
+    reachEnabled = not reachEnabled
+    if reachEnabled then
+        ReachBtn.Text = "Bật Tầm Đánh: ON"
+        ReachBtn.BackgroundColor3 = Color3.fromRGB(0, 180, 80)
+    else
+        ReachBtn.Text = "Bật Tầm Đánh: OFF"
+        ReachBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+        if LocalPlayer.Character then
+            for _, part in pairs(LocalPlayer.Character:GetChildren()) do
+                if part:IsA("BasePart") and (part.Name:find("Hand") or part.Name:find("Arm") or part.Name:find("Leg") or part.Name:find("Foot")) then
+                    part.Size = Vector3.new(1, 1, 1)
+                    part.Transparency = 0
+                end
+            end
+        end
+    end
+end
+
+local fixLagEnabled = false
+local function ToggleFixLag()
+    fixLagEnabled = not fixLagEnabled
+    if fixLagEnabled then
+        Lighting.GlobalShadows = false
+        Lighting.FogEnd = 9e9
+        for _, v in pairs(Workspace:GetDescendants()) do
+            local name = v.Name:lower()
+            if name:find("tree") or name:find("foliage") or name:find("bush") or name:find("grass") or name:find("leaf") then
+                v.Parent = nil
+            end
+        end
+        ToggleBtn.Text = "Fix Lag (Cây & Bóng): ON"
+        ToggleBtn.BackgroundColor3 = Color3.fromRGB(0, 180, 80)
+    else
+        Lighting.GlobalShadows = true
+        Lighting.FogEnd = 1000
+        ToggleBtn.Text = "Fix Lag (Cây & Bóng): OFF"
+        ToggleBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    end
+end
+
+local noVfxEnabled = false
+local vfxConnection
+local function ToggleNoVFX()
+    noVfxEnabled = not noVfxEnabled
+    if noVfxEnabled then
+        for _, v in pairs(Workspace:GetDescendants()) do
+            if v:IsA("ParticleEmitter") or v:IsA("Trail") or v:IsA("Smoke") or v:IsA("Fire") or v:IsA("Sparkles") or v:IsA("Beam") or v:IsA("Explosion") then
+                v.Enabled = false
+            end
+        end
+        vfxConnection = Workspace.DescendantAdded:Connect(function(v)
+            if noVfxEnabled and (v:IsA("ParticleEmitter") or v:IsA("Trail") or v:IsA("Smoke") or v:IsA("Fire") or v:IsA("Sparkles") or v:IsA("Beam") or v:IsA("Explosion")) then
+                task.wait()
+                v.Enabled = false
+            end
+        end)
+        NoVfxBtn.Text = "Xóa VFX Chiêu: ON"
+        NoVfxBtn.BackgroundColor3 = Color3.fromRGB(0, 180, 80)
+    else
+        if vfxConnection then vfxConnection:Disconnect() end
+        NoVfxBtn.Text = "Xóa VFX Chiêu: OFF"
+        NoVfxBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    end
+end
+
+local plasticEnabled = false
+local playerConnections = {}
+
+local function MakePlastic(char)
+    if not char then return end
+    for _, item in pairs(char:GetDescendants()) do
+        if item:IsA("Accessory") or item:IsA("Shirt") or item:IsA("Pants") or item:IsA("ShirtGraphic") or item:IsA("Decal") then
+            item.Parent = nil
+        end
+    end
+    for _, part in pairs(char:GetChildren()) do
+        if part:IsA("BasePart") then
+            part.Material = Enum.Material.SmoothPlastic
+            part.Color = Color3.fromRGB(163, 162, 165)
+            part.Reflectance = 0
+            if part:IsA("MeshPart") then part.TextureID = "" end
+        end
+    end
+end
+
+local function TogglePlasticChar()
+    plasticEnabled = not plasticEnabled
+    if plasticEnabled then
+        local function Apply(plr)
+            if plr.Character then MakePlastic(plr.Character) end
+            local conn = plr.CharacterAdded:Connect(function(char)
+                if plasticEnabled then
+                    char:WaitForChild("Humanoid")
+                    task.wait(0.1)
+                    MakePlastic(char)
+                end
+            end)
+            table.insert(playerConnections, conn)
+        end
+
+        for _, plr in pairs(Players:GetPlayers()) do Apply(plr) end
+        local pAdd = Players.PlayerAdded:Connect(Apply)
+        table.insert(playerConnections, pAdd)
+
+        PlasticCharBtn.Text = "Xóa Skin Nhân Vật: ON"
+        PlasticCharBtn.BackgroundColor3 = Color3.fromRGB(0, 180, 80)
+    else
+        for _, conn in pairs(playerConnections) do conn:Disconnect() end
+        playerConnections = {}
+        for _, plr in pairs(Players:GetPlayers()) do
+            if plr.Character then plr:LoadCharacter() end
+        end
+        PlasticCharBtn.Text = "Xóa Skin Nhân Vật: OFF"
+        PlasticCharBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    end
+end
+
+ToggleBtn.MouseButton1Click:Connect(ToggleFixLag)
+NoVfxBtn.MouseButton1Click:Connect(ToggleNoVFX)
+PlasticCharBtn.MouseButton1Click:Connect(TogglePlasticChar)
+ReachBtn.MouseButton1Click:Connect(ToggleReach)
+
+local function ToggleUI() 
+    if keyPassed then
+        MainFrame.Visible = not MainFrame.Visible 
+    end
+end
+
+KToggleButton.MouseButton1Click:Connect(ToggleUI)
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if not gameProcessed and input.KeyCode == Enum.KeyCode.K then ToggleUI() end
+end)
